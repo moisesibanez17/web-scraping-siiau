@@ -19,7 +19,7 @@ class BaseRequester:
         response: requests.Response | None = None
 
         try:
-            response = requests.request(method, url, data=payload)
+            response = requests.request(method, url, data=payload, timeout=10.0)
         except requests.ConnectionError:
             raise SiiauDown("error de conexión con el servidor")
         except requests.Timeout:

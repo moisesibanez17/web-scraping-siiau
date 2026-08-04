@@ -216,11 +216,30 @@ class LeoClient:
                 continue
             
             try:
-                files = glob.glob(str(db_dir / '*.log')) + glob.glob(str(db_dir / '*.ldb'))
-                # Ordenar por modificación (el más reciente primero)
+                # Obtener archivos .log y .ldb
+                all_files = glob.glob(str(db_dir / '*.log')) + glob.glob(str(db_dir / '*.ldb'))
+                
+                # Filtrar: solo archivos de menos de 5MB y modificados en las últimas 48 horas
+                now = time.time()
+                files = []
+                for f in all_files:
+                    try:
+                        size = os.path.getsize(f)
+                        mtime = os.path.getmtime(f)
+                        # Ignorar archivos gigantescos o muy viejos para agilizar el escaneo
+                        if size < 5 * 1024 * 1024 and (now - mtime) < 48 * 3600:
+                            files.append(f)
+                    except Exception:
+                        continue
+                
+                # Ordenar por fecha de modificación, más recientes primero, y limitar a los 10 más recientes
                 files.sort(key=os.path.getmtime, reverse=True)
+                files = files[:10]
             except Exception:
                 continue
+
+            if files:
+                logger.info(f"Analizando los {len(files)} archivos más recientes en {db_dir.name}...")
 
             for f in files:
                 try:
@@ -297,6 +316,18 @@ class LeoClient:
             logger.debug(f"El intento de login silencioso en background falló: {e}")
 
         # Paso 4: Fallback a login interactivo (no-headless) para Turnstile o credenciales vencidas
+        # Validar si el entorno gráfico está disponible en Linux/Unix antes de lanzar el navegador interactivo
+        is_linux = sys.platform not in ("win32", "darwin")
+        if is_linux and not os.environ.get("DISPLAY"):
+            msg = (
+                "No se detectó un entorno gráfico (variable de entorno DISPLAY no definida).\n"
+                "No es posible iniciar el navegador de forma interactiva en esta terminal para resolver el Turnstile de LEO.\n"
+                "Por favor, inicia sesión manualmente en tu navegador en LEO, abre DevTools y guarda el token ejecutando:\n"
+                "  python3 save_session.py"
+            )
+            logger.error(msg)
+            raise LeoAuthenticationError(msg)
+
         print("\n🔐 Se requiere renovación interactiva de sesión LEO.")
         print("   Se abrirá la ventana del navegador. Inicia sesión normalmente.")
         print("   Los datos se guardarán en caché para evitar abrir el navegador en el futuro.\n")
@@ -311,6 +342,7 @@ class LeoClient:
             logger.warning("No se pudo capturar el token de sesión.")
 
         return self.sesion
+
 
     def _iniciar_sesion_navegador(self, credenciales: CredencialesLeo, headless: bool = False) -> None:
         """
@@ -519,6 +551,7 @@ class LeoClient:
             return res.json()
         except httpx.HTTPStatusError as e:
             if e.response.status_code in (401, 403):
+                self.invalidar_cache()
                 raise LeoSessionExpiredError("La sesión ha expirado o no tiene permisos.")
             raise LeoActionFailedError(f"Error GET {endpoint}: {e.response.status_code}")
         except httpx.RequestError as e:
@@ -533,14 +566,27 @@ class LeoClient:
         auth_headers = self._generar_headers_autenticados()
         try:
             res = client.post(endpoint, json=payload, headers=auth_headers)
+            
+            # Si da error de negocio (como 400 Bad Request), intentar recuperar el mensaje JSON
+            if res.status_code == 400:
+                try:
+                    error_data = res.json()
+                    # Si contiene estructura de error de negocio de LEO, la devolvemos para procesar el mensaje
+                    if isinstance(error_data, dict) and ("mensaje" in error_data or "message" in error_data or "respuesta" in error_data):
+                        return error_data
+                except Exception:
+                    pass
+            
             res.raise_for_status()
             return res.json()
         except httpx.HTTPStatusError as e:
             if e.response.status_code in (401, 403):
+                self.invalidar_cache()
                 raise LeoSessionExpiredError("La sesión ha expirado o no tiene permisos.")
             raise LeoActionFailedError(f"Error POST {endpoint}: {e.response.status_code}")
         except httpx.RequestError as e:
             raise LeoNetworkError(f"Error de red: {e}")
+
 
     def cerrar(self) -> None:
         """Cierra el cliente HTTP."""

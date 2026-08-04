@@ -16,3 +16,7 @@ package-lock.json
 # Temporary files
 /tmp/
 *.log
+
+#Claude contexto
+CLAUDE.md
+

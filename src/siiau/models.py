@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional, Literal
 
 @dataclass
@@ -82,3 +82,25 @@ class Clase:
     cupo: int
     disponibles: int
     sesiones: list[Sesion]
+
+
+@dataclass
+class CredencialesSiiau:
+    codigo: str
+    nip: str
+
+@dataclass
+class SesionSiiau:
+    jsessionid: str = ""
+    cookies: dict[str, str] = field(default_factory=dict)
+    usuario_id: str = ""
+
+    @property
+    def esta_activa(self) -> bool:
+        return bool(self.jsessionid)
+
+@dataclass
+class ResultadoAccionSiiau:
+    exito: bool
+    mensaje: str
+    datos: Optional[dict] = None

@@ -26,3 +26,15 @@ class SiiauOferta:
         consulta_html = cls._requester.get_html_consulta(consulta)
         consulta_parser = SiiauParser.create('resultado_consulta', consulta_html)
         return consulta_parser.extraer_clases()
+
+# Nuevas exportaciones para el portal del alumno
+from .client import SiiauClient
+from .actions import SiiauAcciones
+from .models import CredencialesSiiau, SesionSiiau, ResultadoAccionSiiau
+from .exceptions import SiiauError, SiiauDown, SiiauAuthenticationError, SiiauSessionExpiredError, SiiauNetworkError, SiiauActionFailedError
+
+__all__ = [
+    'SiiauOferta', 'Ciclo', 'Centro', 'Consulta', 'MateriaConsulta',
+    'SiiauClient', 'SiiauAcciones', 'CredencialesSiiau', 'SesionSiiau', 'ResultadoAccionSiiau',
+    'SiiauError', 'SiiauDown', 'SiiauAuthenticationError', 'SiiauSessionExpiredError', 'SiiauNetworkError', 'SiiauActionFailedError'
+]
