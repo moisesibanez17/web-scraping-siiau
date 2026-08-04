@@ -12,7 +12,9 @@ dependencies = [
     "requests (>=2.32.4,<3.0.0)",
     "beautifulsoup4 (>=4.13.4,<5.0.0)",
     "html5lib (>=1.1,<2.0)",
-    "ttkbootstrap (>=1.13.11,<2.0.0)"
+    "ttkbootstrap (>=1.13.11,<2.0.0)",
+    "httpx (>=0.27.0,<1.0.0)",
+    "playwright (>=1.40.0,<2.0.0)"
 ]
 
 [tool.poetry]
@@ -21,6 +23,8 @@ package-mode = false
 
 [tool.poetry.scripts]
 siiau-demo = "src.demo:main"
+leo-demo = "src.leo_demo:main"
+
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

@@ -1,0 +1,27 @@
+{
+  "name": "web-scraping-siiau",
+  "version": "1.0.0",
+  "description": "<div id=\"header\" align=\"center\">",
+  "main": "leo_headers.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lordfriky/web-scraping-siiau.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/lordfriky/web-scraping-siiau/issues"
+  },
+  "homepage": "https://github.com/lordfriky/web-scraping-siiau#readme",
+  "dependencies": {
+    "jose": "^6.2.8"
+  }
+}

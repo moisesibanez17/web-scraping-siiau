@@ -1,2 +1,18 @@
 __pycache__/
 .venv/
+
+# LEO browser session cache & browser profile
+.leo_session_cache.json
+.leo_browser_profile/
+.leo_rsa_key_cache
+
+# Credentials
+.env
+
+# Node.js dependencies
+node_modules/
+package-lock.json
+
+# Temporary files
+/tmp/
+*.log
