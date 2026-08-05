@@ -91,8 +91,18 @@ def ejecutar_siiau(codigo: str, nip: str):
                 for m in materias:
                     print(f"  - NRC: {m['nrc']} | {m['clave']} - {m['nombre']} (Sec. {m['seccion']})")
             elif opc == "2":
-                nrcs_str = input("Ingresa los NRCs a agendar (ej: 216499,236322): ").strip()
-                nrcs = [n.strip() for n in nrcs_str.split(",") if n.strip()]
+                from agendador_siiau_bot import cargar_nrcs_desde_json
+                nrcs = []
+                nrcs_json = cargar_nrcs_desde_json("materias.json")
+                if nrcs_json:
+                    resp = input(f"Se detectó 'materias.json' con {len(nrcs_json)} NRCs. ¿Deseas usarlos? (S/n): ").strip().lower()
+                    if resp in ("", "s", "si", "y", "yes"):
+                        nrcs = nrcs_json
+                
+                if not nrcs:
+                    nrcs_str = input("Ingresa los NRCs a agendar (ej: 216499,236322): ").strip()
+                    nrcs = [n.strip() for n in nrcs_str.split(",") if n.strip()]
+
                 if not nrcs:
                     print("❌ No se proporcionaron NRCs.")
                     continue
@@ -113,8 +123,18 @@ def ejecutar_siiau(codigo: str, nip: str):
                 else:
                     print(f"❌ Fallido: {res.mensaje}")
             elif opc == "4":
-                nrcs_str = input("Ingresa los NRCs a monitorear y auto-agendar (ej: 213477,216499): ").strip()
-                nrcs = [n.strip() for n in nrcs_str.split(",") if n.strip()]
+                from agendador_siiau_bot import cargar_nrcs_desde_json, ejecutar_bot
+                nrcs = []
+                nrcs_json = cargar_nrcs_desde_json("materias.json")
+                if nrcs_json:
+                    resp = input(f"Se detectó 'materias.json' con {len(nrcs_json)} NRCs. ¿Deseas usarlos? (S/n): ").strip().lower()
+                    if resp in ("", "s", "si", "y", "yes"):
+                        nrcs = nrcs_json
+
+                if not nrcs:
+                    nrcs_str = input("Ingresa los NRCs a monitorear y auto-agendar (ej: 213477,216499): ").strip()
+                    nrcs = [n.strip() for n in nrcs_str.split(",") if n.strip()]
+
                 if not nrcs:
                     print("❌ No se proporcionaron NRCs.")
                     continue
@@ -125,7 +145,6 @@ def ejecutar_siiau(codigo: str, nip: str):
                     print("⚠️ Valor inválido. Usando 12 segundos.")
                     intervalo = 12.0
                 
-                from agendador_siiau_bot import ejecutar_bot
                 # Cerramos el cliente actual para evitar choques de sesión
                 client.cerrar()
                 ejecutar_bot(nrcs, intervalo)

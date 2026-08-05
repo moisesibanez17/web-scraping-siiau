@@ -77,7 +77,17 @@ Crea un archivo llamado **`.env`** en la raíz del proyecto y agrega tus datos d
 # Credenciales oficiales de SIIAU / LEO
 LEO_CODIGO=tu_codigo_de_alumno
 LEO_NIP=tu_nip_o_contrasena
+
+# (Opcional) Canal de notificaciones push de ntfy
+NTFY_TOPIC=un_nombre_de_topico_unico_y_secreto
 ```
+
+> [!TIP]
+> **¿Qué es ntfy?**
+> [ntfy.sh](https://ntfy.sh) es una plataforma gratuita que te permite recibir notificaciones push en tu celular o PC de forma inmediata sin registrarte ni usar tokens.
+> 1. Instala la app de **ntfy** en tu celular (iOS/Android).
+> 2. Suscríbete al tópico que definas en tu `.env` (ej: `agenda_siiau_mi_secreto_123`).
+> 3. El bot te avisará instantáneamente cuando empiece a correr, cuando se agende con éxito una materia, o si ocurre un fallo crítico.
 
 ---
 

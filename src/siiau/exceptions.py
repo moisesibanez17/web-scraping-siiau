@@ -32,3 +32,8 @@ class SiiauActionFailedError(SiiauError):
     def __init__(self, message: str, action_name: str = ""):
         super().__init__(message)
         self.action_name = action_name
+
+class SiiauAgendaClosedError(SiiauError):
+    """Se lanza cuando la agenda de inscripción del alumno está cerrada."""
+    pass
+

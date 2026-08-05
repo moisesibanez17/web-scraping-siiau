@@ -31,10 +31,10 @@ class SiiauOferta:
 from .client import SiiauClient
 from .actions import SiiauAcciones
 from .models import CredencialesSiiau, SesionSiiau, ResultadoAccionSiiau
-from .exceptions import SiiauError, SiiauDown, SiiauAuthenticationError, SiiauSessionExpiredError, SiiauNetworkError, SiiauActionFailedError
+from .exceptions import SiiauError, SiiauDown, SiiauAuthenticationError, SiiauSessionExpiredError, SiiauNetworkError, SiiauActionFailedError, SiiauAgendaClosedError
 
 __all__ = [
     'SiiauOferta', 'Ciclo', 'Centro', 'Consulta', 'MateriaConsulta',
     'SiiauClient', 'SiiauAcciones', 'CredencialesSiiau', 'SesionSiiau', 'ResultadoAccionSiiau',
-    'SiiauError', 'SiiauDown', 'SiiauAuthenticationError', 'SiiauSessionExpiredError', 'SiiauNetworkError', 'SiiauActionFailedError'
+    'SiiauError', 'SiiauDown', 'SiiauAuthenticationError', 'SiiauSessionExpiredError', 'SiiauNetworkError', 'SiiauActionFailedError', 'SiiauAgendaClosedError'
 ]

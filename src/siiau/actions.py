@@ -72,11 +72,18 @@ class SiiauAcciones:
         soup = BeautifulSoup(html, "html.parser")
         # En la página de registro sfpregw.inicio, las materias inscritas se muestran en una tabla.
         # Buscaremos los checkboxes 'crnp' de baja para mapear los NRCs inscritos.
+        
+        # Comprobar si la agenda está cerrada
+        ciclop_input = soup.find("input", {"name": "ciclop"})
+        if not ciclop_input:
+            if "agenda" in html.lower() or "no te permite el registro" in html.lower() or "no permite el registro" in html.lower():
+                from .exceptions import SiiauAgendaClosedError
+                raise SiiauAgendaClosedError("Tu agenda de inscripción en SIIAU clásico está cerrada o no permite el registro en este momento.")
+            
         materias = []
         checkboxes = soup.find_all("input", {"name": "crnp", "type": "checkbox"})
         
         # Mapeamos también el resto de los metadatos de los inputs ocultos del form de baja
-        ciclop_input = soup.find("input", {"name": "ciclop"})
         if ciclop_input:
             self._ciclop = ciclop_input.get("value", self._ciclop)
         majrp_input = soup.find("input", {"name": "majrp"})
@@ -116,7 +123,15 @@ class SiiauAcciones:
         soup = BeautifulSoup(html, "html.parser")
 
         # Cargar los inputs ocultos del formulario de registro 'sfpregw.procesa_registro'
-        ciclop = soup.find("input", {"name": "ciclop"}).get("value", self._ciclop)
+        ciclop_tag = soup.find("input", {"name": "ciclop"})
+        if not ciclop_tag:
+            if "agenda" in html.lower() or "no te permite el registro" in html.lower() or "no permite el registro" in html.lower():
+                from .exceptions import SiiauAgendaClosedError
+                raise SiiauAgendaClosedError("Tu agenda de inscripción en SIIAU clásico está cerrada o no permite el registro en este momento.")
+            from .exceptions import SiiauSessionExpiredError
+            raise SiiauSessionExpiredError("No se pudo cargar el formulario de SIIAU escolar (sesión expirada o denegada).")
+
+        ciclop = ciclop_tag.get("value", self._ciclop)
         majrp = soup.find("input", {"name": "majrp"}).get("value", self._majrp)
         levlp = soup.find("input", {"name": "levlp"}).get("value", self._levlp)
         cup = soup.find("input", {"name": "cup"}).get("value", self._cup)
@@ -201,3 +216,106 @@ class SiiauAcciones:
 
         logger.info("Procesamiento de baja completado en SIIAU clásico.")
         return ResultadoAccionSiiau(exito=True, mensaje="NRCs dados de baja exitosamente.")
+
+    def consultar_oferta_clasica(self, ciclo: str = "202620", centro: str = "D", carrera: str = "", clave: str = "") -> List[Dict[str, Any]]:
+        """
+        Consulta y extrae la lista completa de materias ofertadas en la oferta académica tradicional.
+        """
+        url = "https://siiauescolar.siiau.udg.mx/wal/sspseca.consulta_oferta"
+        payload = {
+            "ciclop": ciclo,
+            "cup": centro,
+            "majrp": carrera,
+            "majrdescp": "",
+            "crsep": clave,  # Usar clave si se proporciona (Course)
+            "materiap": "",
+            "horaip": "",
+            "horafp": "",
+            "edifp": "",
+            "aulap": "",
+            "ordenp": "0",
+            "mostrarp": "1000"  # Solicitar hasta 1000 registros para capturar toda la carrera/centro
+        }
+        
+        logger.info(f"Haciendo consulta de oferta para ciclo {ciclo}, centro {centro}, carrera '{carrera}', clave '{clave}'...")
+        try:
+            html = self.cliente.request("POST", url, data=payload)
+            soup = BeautifulSoup(html, "html.parser")
+            tables = soup.find_all("table")
+            if not tables:
+                return []
+                
+            materias = []
+            rows = tables[0].find_all("tr")
+            for r in rows:
+                cols = [c.get_text(strip=True) for c in r.find_all(["td", "th"])]
+                if cols and len(cols) >= 7:
+                    nrc = cols[0]
+                    if nrc.isdigit() and len(nrc) in (5, 6):
+                        try:
+                            maximo = int(cols[5])
+                            disponibles = int(cols[6])
+                        except (ValueError, IndexError):
+                            maximo = 0
+                            disponibles = 0
+                        
+                        materia = cols[2]
+                        materia_clave = cols[1]
+                        sec = cols[3]
+                        materias.append({
+                            "nrc": nrc,
+                            "clave": materia_clave,
+                            "materia": materia,
+                            "seccion": sec,
+                            "maximo": maximo,
+                            "disponibles": disponibles
+                        })
+            return materias
+        except Exception as e:
+            logger.warning(f"Error al consultar la oferta clásica: {e}")
+            return []
+
+    def consultar_cupos_nrc(self, nrc: str, ciclo: str = "202620", centro: str = "D", clave: Optional[str] = None) -> dict:
+        """
+        Consulta la disponibilidad de cupos de una materia por su NRC con fallback de búsqueda general.
+        """
+        if clave:
+            # Consulta ultra específica por clave de materia
+            lista_materias = self.consultar_oferta_clasica(ciclo, centro, carrera="", clave=clave)
+            for m in lista_materias:
+                if m["nrc"] == nrc:
+                    return {
+                        "nrc": nrc,
+                        "materia": m["materia"],
+                        "maximo": m["maximo"],
+                        "disponibles": m["disponibles"]
+                    }
+            return {"nrc": nrc, "materia": "Desconocida", "maximo": 0, "disponibles": 0, "error": f"El NRC {nrc} con clave {clave} no se encontró en la oferta de este ciclo."}
+
+        carrera_a_buscar = self._majrp if self._majrp else ""
+        lista_materias = self.consultar_oferta_clasica(ciclo, centro, carrera_a_buscar)
+        
+        # 1. Buscar en la carrera del alumno
+        for m in lista_materias:
+            if m["nrc"] == nrc:
+                return {
+                    "nrc": nrc,
+                    "materia": m["materia"],
+                    "maximo": m["maximo"],
+                    "disponibles": m["disponibles"]
+                }
+                
+        # 2. Fallback: buscar en la oferta general de todo el centro si no se encontró en su carrera
+        if carrera_a_buscar:
+            logger.info(f"NRC {nrc} no hallado en la carrera '{carrera_a_buscar}'. Haciendo fallback general del centro...")
+            lista_general = self.consultar_oferta_clasica(ciclo, centro, "")
+            for m in lista_general:
+                if m["nrc"] == nrc:
+                    return {
+                        "nrc": nrc,
+                        "materia": m["materia"],
+                        "maximo": m["maximo"],
+                        "disponibles": m["disponibles"]
+                    }
+                    
+        return {"nrc": nrc, "materia": "Desconocida", "maximo": 0, "disponibles": 0, "error": f"El NRC {nrc} no se encontró en la oferta de este ciclo."}
