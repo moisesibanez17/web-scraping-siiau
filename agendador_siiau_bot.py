@@ -50,8 +50,31 @@ def enviar_notificacion_ntfy(titulo: str, mensaje: str, tags: str = "", priorida
     if not topic:
         return
     
+    # Función para limpiar headers a ASCII puro para evitar excepciones del estándar HTTP
+    def limpiar_header(texto: str) -> str:
+        import unicodedata
+        # Reemplazar manualmente caracteres comunes del español
+        texto_limpio = (
+            texto.replace("¡", "")
+                 .replace("¿", "")
+                 .replace("ñ", "n")
+                 .replace("Ñ", "N")
+                 .replace("á", "a")
+                 .replace("é", "e")
+                 .replace("í", "i")
+                 .replace("ó", "o")
+                 .replace("ú", "u")
+                 .replace("Á", "A")
+                 .replace("É", "E")
+                 .replace("Í", "I")
+                 .replace("Ó", "O")
+                 .replace("Ú", "U")
+        )
+        normalized = unicodedata.normalize('NFKD', texto_limpio)
+        return normalized.encode('ascii', 'ignore').decode('ascii')
+    
     headers = {
-        "Title": titulo,
+        "Title": limpiar_header(titulo),
         "Priority": prioridad,
     }
     if tags:
