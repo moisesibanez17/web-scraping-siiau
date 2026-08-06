@@ -76,6 +76,7 @@ class SiiauAcciones:
         # Comprobar si la agenda está cerrada
         ciclop_input = soup.find("input", {"name": "ciclop"})
         if not ciclop_input:
+            logger.warning(f"⚠️ No se encontró el input 'ciclop' en obtener_horario_actual. Contenido parcial del HTML:\n{html[:1200]}")
             if "agenda" in html.lower() or "no te permite el registro" in html.lower() or "no permite el registro" in html.lower():
                 from .exceptions import SiiauAgendaClosedError
                 raise SiiauAgendaClosedError("Tu agenda de inscripción en SIIAU clásico está cerrada o no permite el registro en este momento.")
@@ -125,6 +126,8 @@ class SiiauAcciones:
         # Cargar los inputs ocultos del formulario de registro 'sfpregw.procesa_registro'
         ciclop_tag = soup.find("input", {"name": "ciclop"})
         if not ciclop_tag:
+            # Registrar el HTML recibido para diagnosticar por qué no se encuentra ciclop
+            logger.warning(f"⚠️ No se encontró el input 'ciclop'. Contenido parcial del HTML recibido:\n{html[:1200]}")
             if "agenda" in html.lower() or "no te permite el registro" in html.lower() or "no permite el registro" in html.lower():
                 from .exceptions import SiiauAgendaClosedError
                 raise SiiauAgendaClosedError("Tu agenda de inscripción en SIIAU clásico está cerrada o no permite el registro en este momento.")
